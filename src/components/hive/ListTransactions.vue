@@ -35,7 +35,7 @@
         v-model:expanded="rowsExpanded"
         row-key="checkCode"
         :columns="localSalesColumns"
-        :visible-columns="['date', 'amountstring', 'status', 'expand']"
+        :visible-columns="['date', 'amountstring', 'value', 'status', 'expand']"
         separator="none"
         :pagination="{
           rowsPerPage: 5,
@@ -52,6 +52,11 @@
           <q-th :props="props" style="text-align: center">
             {{ props.col.label }}
           </q-th>
+        </template>
+        <template v-slot:body-cell-value="props">
+          <q-td :props="props" class="value-bar-cell">
+            <TransactionValueBar :sats="rowSats(props.row)" />
+          </q-td>
         </template>
         <template v-slot:header-cell-expand="props">
           <q-th :props="props" style="text-align: right">
@@ -288,6 +293,7 @@ import { useCoingeckoStore } from "src/stores/storeCoingecko";
 import { useI18n } from "vue-i18n";
 import { Dialog, exportFile } from "quasar";
 import HbdLogoIcon from "src/components/utils/HbdLogoIcon.vue";
+import TransactionValueBar from "src/components/utils/TransactionValueBar.vue";
 import { useIsEVMAddress, useShortEVMAddress } from "src/use/useEVM";
 import { serverHiveAccountTreasury } from "src/boot/axios";
 
@@ -327,6 +333,12 @@ const localSalesColumns = ref([
     align: "right",
     sortable: true,
     sort: (a, b, rowA, rowB) => rowB.usd - rowA.usd,
+  },
+  {
+    name: "value",
+    label: "Value",
+    align: "center",
+    field: "value",
   },
   {
     name: "status",
@@ -383,6 +395,25 @@ watch(
     updateTransactions();
   },
 );
+
+/**
+ * Returns the value of a sale row in sats, used to scale the transaction
+ * value bar against the Maximum Invoice (Sats).
+ */
+function rowSats(row) {
+  if (row.currencyToSend === "sats") {
+    return parseFloat(row.amount) || 0;
+  }
+  if (typeof storeAPIStatus.prices === "string") {
+    // prices not loaded yet
+    return 0;
+  }
+  const satsUsd = storeAPIStatus.prices?.v4vapp?.sats_USD;
+  if (!satsUsd) {
+    return 0;
+  }
+  return (row.usd || 0) * satsUsd;
+}
 
 async function calcTotalAmounts() {
   calcLocalTotal();
@@ -894,5 +925,10 @@ function exportToCsv() {
 .q-table--dense .q-table th,
 .q-table--dense .q-table td {
   padding: 0px 2px !important;
+}
+
+.value-bar-cell {
+  min-width: 60px;
+  max-width: 140px;
 }
 </style>

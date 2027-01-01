@@ -165,6 +165,17 @@
           </span>
         </q-td>
       </template>
+      <template v-slot:body-cell-value="props">
+        <q-td
+          :props="props"
+          :class="{ 'mobile-compact-cell': isMobileView }"
+          class="value-bar-cell"
+        >
+          <TransactionValueBar
+            :sats="nativeOrConvAmount(props.row, 'sats')"
+          />
+        </q-td>
+      </template>
       <template v-slot:body-cell-hive="props">
         <q-td :props="props" class="text-right">
           <strong v-if="isPrimaryAmount(props.row, 'hive')">
@@ -217,6 +228,7 @@ import { useQuasar } from "quasar";
 import { useStoreUser } from "src/stores/storeUser";
 import { useKeepSats } from "src/use/useV4vapp";
 import { formatPrettyDate, tidyNumber } from "src/use/useUtils";
+import TransactionValueBar from "src/components/utils/TransactionValueBar.vue";
 
 const storeUser = useStoreUser();
 const $q = useQuasar();
@@ -351,6 +363,13 @@ const ledgerColumns = computed(() => {
       align: "right",
       field: (row) => nativeOrConvAmount(row, "sats"),
     },
+    {
+      name: "value",
+      required: true,
+      label: "Value",
+      align: "center",
+      field: "value",
+    },
   );
 
   // Add Hive and HBD columns if not mobile
@@ -393,13 +412,14 @@ const ledgerColumns = computed(() => {
 const visibleColumns = computed(() => {
   if (isMobileView.value) {
     // Include hbd/hive so pay-with-HBD deposits are visible on mobile cards
-    return ["timestamp", "description", "sats", "hbd", "total"];
+    return ["timestamp", "description", "sats", "value", "hbd", "total"];
   } else {
     return [
       "timestamp",
       "ledger_type",
       "description",
       "sats",
+      "value",
       "hive",
       "hbd",
       "total",
@@ -582,6 +602,12 @@ function isPrimaryAmount(row, field) {
   text-align: right;
   padding: 1px 2px 1px 0px !important;
   white-space: nowrap;
+}
+
+.value-bar-cell {
+  min-width: 60px;
+  max-width: 140px;
+  padding: 1px 4px !important;
 }
 .description-cell {
   width: 100%;
